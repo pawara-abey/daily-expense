@@ -351,3 +351,25 @@ nav button.on span{transform:translateY(-1px) scale(1.15)}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
 }
+/* ---------- v6: calculator + transactions ---------- */
+.cdisp{margin-top:12px;padding:12px 16px;border-radius:20px;background:var(--glass2);border:1px solid var(--stroke);box-shadow:var(--hi);text-align:right}
+.cexpr{min-height:18px;font-size:13px;color:var(--muted);word-break:break-all;font-weight:600}
+.cval{font-size:34px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--pt);word-break:break-all}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.key{height:50px;border-radius:16px;border:1px solid var(--stroke);background:var(--glass2);color:var(--text);font-size:21px;font-weight:700;font-family:inherit;box-shadow:var(--hi);cursor:pointer;transition:transform .12s,filter .2s}
+.key:active{transform:scale(.9);filter:brightness(1.1)}
+.key.op{color:var(--pt);font-size:24px}
+.key.fn{color:var(--bad)}
+.key.eq{background:var(--grad);color:var(--on);border-color:rgba(255,255,255,.45);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 6px 16px var(--glow)}
+.key.w2{grid-column:span 2}
+.chip .cb{display:block;font-size:11px;font-weight:600;opacity:.8;margin-top:2px}
+.swaprow{display:flex;justify-content:center;margin-top:10px}
+.hint{margin-top:12px;padding:11px 13px;border-radius:16px;background:var(--warnbg);color:var(--warn);font-size:13px;font-weight:600}
+.pos{color:var(--ok)}
+.neg{color:var(--bad)}
+.amt.tr{color:var(--pt)}
+
+:root:not([data-accent=mono]) .panel.m-inc{--pri:#0e9f6e;--pri2:#2bc48a;--pt:#0b8a5e;--glow:rgba(14,159,110,.35);--grad:linear-gradient(135deg,#0e9f6e,#2bc48a)}
+:root:not([data-accent=mono]) .panel.m-tr{--pri:#0b7fe8;--pri2:#12b5d8;--pt:#0b6fd0;--glow:rgba(11,127,232,.35);--grad:linear-gradient(135deg,#0b7fe8,#12b5d8)}
+:root[data-theme=dark]:not([data-accent=mono]) .panel.m-inc{--pt:#6ee7b7}
+:root[data-theme=dark]:not([data-accent=mono]) .panel.m-tr{--pt:#7cc8ff}
