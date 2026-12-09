@@ -13,9 +13,12 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const pad = n => String(n).padStart(2, '0');
-const todayStr = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+const dstr = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const todayStr = () => dstr(new Date());
 const money = n => 'Rs. ' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const fmtDate = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('en-GB', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }); };
+const parseD = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const fmtDate = s => parseD(s).toLocaleDateString('en-GB', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+const buzz = p => { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} };
 
 function norm(d) {
   d = d || {};
@@ -46,39 +49,144 @@ function applyTheme() {
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
 
+/* ---------- Toast (with optional action button) ---------- */
 let tt;
-function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2400); }
-function openSheet(html) { $('#panel').innerHTML = html; $('#sheet').classList.remove('hidden'); }
-function closeSheet() { $('#sheet').classList.add('hidden'); }
+function hideToast() { $('#toast').classList.remove('show'); }
+function toast(m, label, fn) {
+  const t = $('#toast');
+  t.innerHTML = '';
+  const s = document.createElement('span');
+  s.textContent = m;
+  t.appendChild(s);
+  if (label) {
+    const b = document.createElement('button');
+    b.className = 'tact';
+    b.textContent = label;
+    b.onclick = () => { hideToast(); fn(); };
+    t.appendChild(b);
+    t.classList.add('act');
+  } else t.classList.remove('act');
+  t.classList.add('show');
+  clearTimeout(tt);
+  tt = setTimeout(hideToast, label ? 5500 : 2400);
+}
 
+/* ---------- Sheet ---------- */
+let closeTimer;
+function openSheet(html) {
+  clearTimeout(closeTimer);
+  const p = $('#panel');
+  p.style.transition = '';
+  p.style.transform = '';
+  p.innerHTML = '<div class="grab"></div>' + html;
+  p.scrollTop = 0;
+  $('#sheet').classList.remove('hidden', 'closing');
+}
+function closeSheet() {
+  const s = $('#sheet');
+  if (s.classList.contains('hidden') || s.classList.contains('closing')) return;
+  s.classList.add('closing');
+  closeTimer = setTimeout(() => {
+    s.classList.add('hidden');
+    s.classList.remove('closing');
+    $('#panel').style.transform = '';
+  }, 240);
+}
+let drag = null;
+$('#panel').addEventListener('touchstart', ev => {
+  const p = $('#panel');
+  if (p.scrollTop > 0) return;
+  const y = ev.touches[0].clientY;
+  if (y - p.getBoundingClientRect().top > 70) return;
+  drag = { y, dy: 0 };
+  p.style.transition = 'none';
+}, { passive: true });
+$('#panel').addEventListener('touchmove', ev => {
+  if (!drag) return;
+  const dy = ev.touches[0].clientY - drag.y;
+  drag.dy = dy;
+  if (dy > 0) $('#panel').style.transform = 'translateY(' + dy + 'px)';
+}, { passive: true });
+$('#panel').addEventListener('touchend', () => {
+  if (!drag) return;
+  const p = $('#panel');
+  p.style.transition = 'transform .25s';
+  if (drag.dy > 110) closeSheet(); else p.style.transform = '';
+  drag = null;
+});
+
+/* ---------- Animated numbers ---------- */
+let lastSpent = null, lastLeft = null, lastPct = 0, homeVals = null, justAdded = '', enter = true;
+function countUp(el, from, to) {
+  if (!el) return;
+  if (from === to) { el.textContent = money(to); return; }
+  const t0 = performance.now(), dur = 800;
+  const step = now => {
+    const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+    el.textContent = money(from + (to - from) * e);
+    if (p < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+function shakeHero() {
+  const h = $('.hero');
+  if (!h) return;
+  h.classList.remove('shake'); void h.offsetWidth; h.classList.add('shake');
+  setTimeout(() => h.classList.remove('shake'), 650);
+}
+
+/* ---------- Row template ---------- */
 function expRow(e) {
   const t = typeOf(e.typeId);
-  return `<div class="item"><div class="ico">${esc(t.emoji)}</div><div class="mid"><b>${esc(t.name)}</b><small>${esc(e.note) || '&nbsp;'}</small></div><div class="amt">${money(e.amount)}</div><div class="acts"><button data-act="editExp" data-id="${e.id}" aria-label="Edit">✏️</button><button data-act="delExp" data-id="${e.id}" aria-label="Delete">🗑️</button></div></div>`;
+  return `<div class="item ${e.id === justAdded ? 'new' : ''}" data-id="${e.id}"><div class="ico">${esc(t.emoji)}</div><div class="mid"><b>${esc(t.name)}</b><small>${esc(e.note) || '&nbsp;'}</small></div><div class="amt">${money(e.amount)}</div><div class="acts"><button data-act="editExp" data-id="${e.id}" aria-label="Edit">✏️</button><button data-act="delExp" data-id="${e.id}" aria-label="Delete">🗑️</button></div></div>`;
 }
 
 /* ---------- Views ---------- */
+function byType(ds) {
+  const m = {};
+  dayList(ds).forEach(e => { m[e.typeId] = (m[e.typeId] || 0) + e.amount; });
+  return Object.entries(m).map(([id, a]) => ({ t: typeOf(id), a })).sort((x, y) => y.a - x.a);
+}
+
 function viewHome() {
   const ds = todayStr(), spent = dayTotal(ds), left = S.budget - spent;
   const pct = Math.min(100, (spent / S.budget) * 100), over = left < 0, near = !over && pct >= 80;
   const list = dayList(ds);
+  const fromS = lastSpent == null ? 0 : lastSpent, fromL = lastLeft == null ? S.budget : lastLeft;
+  homeVals = { spent, left: Math.abs(left), pct };
+  const groups = byType(ds);
+  const breakdown = list.length >= 2 ? `<h3>By type</h3><div class="card">${groups.map(g => `<div class="brk"><div class="t"><span>${esc(g.t.emoji)} ${esc(g.t.name)}</span><span>${money(g.a)}</span></div><div class="mini"><i style="width:${Math.max(4, (g.a / spent) * 100)}%"></i></div></div>`).join('')}</div>` : '';
   return `<div class="card hero ${over ? 'over' : ''}">
     <div class="top"><small>${fmtDate(ds)}</small><button class="link" style="color:#fff" data-act="budget" aria-label="Change budget">✏️</button></div>
-    <div class="row"><div><span>Spent today</span><strong>${money(spent)}</strong></div><div style="text-align:right"><span>${over ? 'Over by' : 'Left'}</span><strong>${money(Math.abs(left))}</strong></div></div>
-    <div class="bar"><i style="width:${pct}%"></i></div>
+    <div class="row"><div><span>Spent today</span><strong id="nSpent">${money(fromS)}</strong></div><div style="text-align:right"><span>${over ? 'Over by' : 'Left'}</span><strong id="nLeft">${money(fromL)}</strong></div></div>
+    <div class="bar"><i id="bar" style="width:${lastPct}%"></i></div>
     <small>Daily budget: ${money(S.budget)}</small></div>
     ${over ? `<div class="alert bad">⚠️ You have gone over today's budget by ${money(-left)}.</div>` : ''}
     ${near ? `<div class="alert warn">⚡ You have used ${Math.round(pct)}% of today's budget. Be careful!</div>` : ''}
     <h3>Today's expenses</h3>
-    <div class="card">${list.length ? list.map(expRow).join('') : '<div class="empty">No expenses yet today.<br>Tap + to add one</div>'}</div>`;
+    <div class="card">${list.length ? list.map(expRow).join('') : '<div class="empty"><span class="em">🌿</span>No expenses yet today.<br>Tap + to add one</div>'}</div>
+    ${breakdown}`;
 }
 
 let hDate = '';
+function weekChart() {
+  const days = [];
+  for (let i = 6; i >= 0; i--) { const dt = new Date(); dt.setDate(dt.getDate() - i); days.push(dstr(dt)); }
+  const tots = days.map(dayTotal), max = Math.max(S.budget, ...tots) * 1.08, line = (S.budget / max) * 100;
+  return `<div class="card"><div class="dayhead"><b>Last 7 days</b><small>Tap a bar to filter</small></div><div class="chart">` +
+    days.map((d, i) => {
+      const wd = parseD(d).toLocaleDateString('en-GB', { weekday: 'short' });
+      return `<button class="col ${tots[i] > S.budget ? 'over' : ''} ${hDate === d ? 'sel' : ''}" data-act="pickDay" data-d="${d}" aria-label="${wd} ${money(tots[i])}"><div class="track"><i class="ln" style="bottom:${line}%"></i><div class="b" style="height:${(tots[i] / max) * 100}%;--i:${i}"></div></div><small>${wd}</small></button>`;
+    }).join('') + `</div></div>`;
+}
+
 function viewHistory() {
   let days = [...new Set(S.expenses.map(e => e.date))].sort().reverse();
   if (hDate) days = days.filter(d => d === hDate);
   const filter = `<div class="card"><label style="margin:0">Pick a date<input type="date" id="hDate" value="${hDate}"></label>${hDate ? '<div class="btns"><button class="btn ghost" data-act="clearFilter">Show all</button></div>' : ''}</div>`;
-  if (!days.length) return filter + `<div class="empty">${hDate ? 'No expenses on this day' : 'No expenses added yet'}</div>`;
-  return filter + days.map(d => {
+  const head = weekChart() + filter;
+  if (!days.length) return head + `<div class="empty"><span class="em">📭</span>${hDate ? 'No expenses on this day' : 'No expenses added yet'}</div>`;
+  return head + days.map(d => {
     const tot = dayTotal(d), over = tot > S.budget;
     return `<div class="card"><div class="dayhead"><div><b>${fmtDate(d)}</b><small>Total spent: ${money(tot)}</small></div><span class="badge ${over ? 'bad' : 'ok'}">${over ? 'Over budget' : 'Within budget'}</span></div>${dayList(d).map(expRow).join('')}</div>`;
   }).join('');
@@ -86,7 +194,7 @@ function viewHistory() {
 
 function viewTypes() {
   return `<button class="btn" data-act="addType">+ New type</button>
-  <div class="card" style="margin-top:14px">${S.types.length ? S.types.map(t => { const n = S.expenses.filter(e => e.typeId === t.id).length; return `<div class="item"><div class="ico">${esc(t.emoji)}</div><div class="mid"><b>${esc(t.name)}</b><small>${n} ${n === 1 ? 'expense' : 'expenses'}</small></div><div class="acts"><button data-act="editType" data-id="${t.id}" aria-label="Edit">✏️</button><button data-act="delType" data-id="${t.id}" aria-label="Delete">🗑️</button></div></div>`; }).join('') : '<div class="empty">No types yet. Add one.</div>'}</div>`;
+  <div class="card" style="margin-top:14px">${S.types.length ? S.types.map(t => { const n = S.expenses.filter(e => e.typeId === t.id).length; return `<div class="item"><div class="ico">${esc(t.emoji)}</div><div class="mid"><b>${esc(t.name)}</b><small>${n} ${n === 1 ? 'expense' : 'expenses'}</small></div><div class="acts"><button data-act="editType" data-id="${t.id}" aria-label="Edit">✏️</button><button data-act="delType" data-id="${t.id}" aria-label="Delete">🗑️</button></div></div>`; }).join('') : '<div class="empty"><span class="em">🏷️</span>No types yet. Add one.</div>'}</div>`;
 }
 
 function viewSettings() {
@@ -98,41 +206,87 @@ function viewSettings() {
 
 /* ---------- Router ---------- */
 let tab = 'home';
-const TITLES = { home: '💰 Today', history: '📅 History', types: '🏷️ Expense Types', settings: '⚙️ Settings' };
-function render() {
-  $('#title').textContent = TITLES[tab];
-  $('#view').innerHTML = { home: viewHome, history: viewHistory, types: viewTypes, settings: viewSettings }[tab]();
-  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
-  $('#fab').style.display = (tab === 'types' || tab === 'settings') ? 'none' : 'block';
+const TABS = ['home', 'history', 'types', 'settings'];
+function greeting() {
+  const h = new Date().getHours();
+  return h < 12 ? '☀️ Good morning' : h < 17 ? '🌤️ Good afternoon' : '🌙 Good evening';
 }
-function go(t) { tab = t; render(); window.scrollTo(0, 0); }
+const TITLES = { home: greeting, history: () => '📅 History', types: () => '🏷️ Expense Types', settings: () => '⚙️ Settings' };
+function render() {
+  $('#title').textContent = TITLES[tab]();
+  const v = $('#view');
+  v.className = enter ? 'enter' : '';
+  enter = false;
+  v.innerHTML = { home: viewHome, history: viewHistory, types: viewTypes, settings: viewSettings }[tab]();
+  justAdded = '';
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  $('#nav').style.setProperty('--i', TABS.indexOf(tab));
+  $('#fab').style.display = (tab === 'types' || tab === 'settings') ? 'none' : 'block';
+  if (tab === 'home' && homeVals) {
+    const hv = homeVals;
+    countUp($('#nSpent'), lastSpent == null ? 0 : lastSpent, hv.spent);
+    countUp($('#nLeft'), lastLeft == null ? S.budget : lastLeft, hv.left);
+    const bar = $('#bar');
+    requestAnimationFrame(() => requestAnimationFrame(() => { if (bar) bar.style.width = hv.pct + '%'; }));
+    lastSpent = hv.spent; lastLeft = hv.left; lastPct = hv.pct;
+  }
+}
+function go(t) {
+  if (t === tab) { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+  tab = t; enter = true;
+  if (t === 'home') { lastSpent = null; lastLeft = null; lastPct = 0; }
+  buzz(8);
+  render();
+  window.scrollTo(0, 0);
+}
 
 /* ---------- Expense ---------- */
 function expenseForm(id) {
   if (!S.types.length) { toast('Add an expense type first'); go('types'); return; }
   const e = id ? S.expenses.find(x => x.id === id) : null;
-  const sel = e ? e.typeId : S.types[0].id;
+  const sel = e && S.types.some(t => t.id === e.typeId) ? e.typeId : S.types[0].id;
   openSheet(`<h2>${e ? 'Edit expense' : 'New expense'}</h2>
     <label>Amount (Rs.)<input id="fAmt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00" value="${e ? e.amount : ''}"></label>
-    <label>Type<select id="fType">${S.types.map(t => `<option value="${t.id}" ${sel === t.id ? 'selected' : ''}>${esc(t.emoji)} ${esc(t.name)}</option>`).join('')}</select></label>
+    <div class="chips small">
+      <button class="chip" data-act="addAmt" data-v="100">+100</button>
+      <button class="chip" data-act="addAmt" data-v="500">+500</button>
+      <button class="chip" data-act="addAmt" data-v="1000">+1000</button>
+      <button class="chip" data-act="addAmt" data-v="0">Clear</button>
+    </div>
+    <div class="lbl">Type</div>
+    <input type="hidden" id="fType" value="${sel}">
+    <div class="chips">${S.types.map(t => `<button class="chip ${sel === t.id ? 'on' : ''}" data-act="pickType" data-id="${t.id}">${esc(t.emoji)} ${esc(t.name)}</button>`).join('')}</div>
     <label>Note (optional)<input id="fNote" type="text" maxlength="80" value="${e ? esc(e.note) : ''}"></label>
     <label>Date<input id="fDate" type="date" value="${e ? e.date : todayStr()}"></label>
+    <div class="chips small">
+      <button class="chip" data-act="setDate" data-v="0">Today</button>
+      <button class="chip" data-act="setDate" data-v="-1">Yesterday</button>
+    </div>
     <div class="btns"><button class="btn ghost" data-act="close">Cancel</button><button class="btn" data-act="saveExp" data-id="${e ? e.id : ''}">Save</button></div>`);
-  setTimeout(() => $('#fAmt').focus(), 80);
+  setTimeout(() => { const a = $('#fAmt'); if (a && !e) a.focus(); }, 380);
 }
 function saveExpense(id) {
   const amount = parseFloat($('#fAmt').value), date = $('#fDate').value;
-  if (!(amount > 0)) return toast('Enter a valid amount');
+  if (!(amount > 0)) { buzz([30, 40, 30]); return toast('Enter a valid amount'); }
   if (!date) return toast('Pick a date');
   const data = { amount, typeId: $('#fType').value, note: $('#fNote').value.trim(), date };
-  if (id) { const e = S.expenses.find(x => x.id === id); if (e) Object.assign(e, data); }
-  else S.expenses.push({ id: uid(), ts: Date.now(), ...data });
+  if (id) { const e = S.expenses.find(x => x.id === id); if (e) Object.assign(e, data); justAdded = id; }
+  else { const nid = uid(); S.expenses.push({ id: nid, ts: Date.now(), ...data }); justAdded = nid; }
   save(); closeSheet(); render();
-  if (date === todayStr() && dayTotal(date) > S.budget) toast('⚠️ You are over today\'s budget!'); else toast('Saved ✅');
+  if (date === todayStr() && dayTotal(date) > S.budget) {
+    toast('⚠️ You are over today\'s budget!'); buzz([40, 60, 40]); shakeHero();
+  } else { toast('Saved ✅'); buzz(12); }
 }
 function delExpense(id) {
-  if (!confirm('Delete this expense?')) return;
-  S.expenses = S.expenses.filter(e => e.id !== id); save(); render(); toast('Deleted');
+  const e = S.expenses.find(x => x.id === id);
+  if (!e) return;
+  const row = document.querySelector('.item[data-id="' + id + '"]');
+  const finish = () => {
+    S.expenses = S.expenses.filter(x => x.id !== id);
+    save(); render(); buzz(15);
+    toast('Expense deleted', 'Undo', () => { S.expenses.push(e); save(); justAdded = e.id; render(); buzz(10); });
+  };
+  if (row) { row.classList.add('out'); setTimeout(finish, 260); } else finish();
 }
 
 /* ---------- Types ---------- */
@@ -142,14 +296,14 @@ function typeForm(id) {
     <label>Name<input id="tName" type="text" maxlength="30" value="${t ? esc(t.name) : ''}"></label>
     <label>Emoji<input id="tEmoji" type="text" maxlength="4" value="${t ? esc(t.emoji) : '🏷️'}"></label>
     <div class="btns"><button class="btn ghost" data-act="close">Cancel</button><button class="btn" data-act="saveType" data-id="${t ? t.id : ''}">Save</button></div>`);
-  setTimeout(() => $('#tName').focus(), 80);
+  setTimeout(() => { const n = $('#tName'); if (n) n.focus(); }, 380);
 }
 function saveType(id) {
   const name = $('#tName').value.trim(), emoji = $('#tEmoji').value.trim() || '🏷️';
   if (!name) return toast('Enter a name');
   if (id) { const t = S.types.find(x => x.id === id); if (t) { t.name = name; t.emoji = emoji; } }
   else S.types.push({ id: uid(), name, emoji });
-  save(); closeSheet(); render(); toast('Saved ✅');
+  save(); closeSheet(); render(); toast('Saved ✅'); buzz(12);
 }
 function delType(id) {
   const n = S.expenses.filter(e => e.typeId === id).length;
@@ -162,12 +316,12 @@ function budgetForm() {
   openSheet(`<h2>Daily budget</h2>
     <label>Per day (Rs.)<input id="fBud" type="number" inputmode="decimal" min="1" step="0.01" value="${S.budget}"></label>
     <div class="btns"><button class="btn ghost" data-act="close">Cancel</button><button class="btn" data-act="saveBudget">Save</button></div>`);
-  setTimeout(() => $('#fBud').select(), 80);
+  setTimeout(() => { const b = $('#fBud'); if (b) b.select(); }, 380);
 }
 function saveBudget() {
   const v = parseFloat($('#fBud').value);
   if (!(v > 0)) return toast('Enter a valid amount');
-  S.budget = v; save(); closeSheet(); render(); toast('Budget updated ✅');
+  S.budget = v; save(); closeSheet(); render(); toast('Budget updated ✅'); buzz(12);
 }
 
 /* ---------- Backup ---------- */
@@ -190,7 +344,7 @@ $('#file').addEventListener('change', ev => {
       if (!d || !Array.isArray(d.expenses)) throw new Error('bad');
       const n = norm(d);
       if (!confirm('This will replace your current data with ' + n.expenses.length + ' expenses from the backup. Continue?')) return;
-      S = n; save(); applyTheme(); render(); toast('Import successful ✅');
+      S = n; save(); applyTheme(); enter = true; lastSpent = null; lastLeft = null; lastPct = 0; render(); toast('Import successful ✅');
     } catch (err) { toast('Invalid backup file ❌'); }
   };
   r.readAsText(f);
@@ -216,17 +370,40 @@ document.addEventListener('click', ev => {
     case 'saveBudget': saveBudget(); break;
     case 'close': closeSheet(); break;
     case 'clearFilter': hDate = ''; render(); break;
+    case 'pickDay': hDate = hDate === d.d ? '' : d.d; buzz(8); render(); break;
+    case 'pickType':
+      $('#fType').value = d.id;
+      document.querySelectorAll('.chip[data-act=pickType]').forEach(c => c.classList.toggle('on', c.dataset.id === d.id));
+      buzz(8);
+      break;
+    case 'addAmt': {
+      const i = $('#fAmt');
+      i.value = d.v === '0' ? '' : Math.round(((parseFloat(i.value) || 0) + Number(d.v)) * 100) / 100;
+      buzz(8);
+      break;
+    }
+    case 'setDate': {
+      const dt = new Date(); dt.setDate(dt.getDate() + Number(d.v));
+      $('#fDate').value = dstr(dt);
+      buzz(8);
+      break;
+    }
     case 'theme': S.theme = d.v; save(); applyTheme(); render(); break;
     case 'export': exportData(); break;
     case 'import': $('#file').click(); break;
     case 'reset':
       if (confirm('This deletes all expenses and settings. Are you sure?') && confirm('This cannot be undone. Did you take a backup?')) {
-        S = norm({}); save(); applyTheme(); render(); toast('Everything deleted');
+        S = norm({}); save(); applyTheme(); enter = true; lastSpent = null; lastLeft = null; lastPct = 0; render(); toast('Everything deleted');
       }
       break;
   }
 });
 document.addEventListener('change', ev => { if (ev.target.id === 'hDate') { hDate = ev.target.value; render(); } });
+document.addEventListener('keydown', ev => {
+  if ($('#sheet').classList.contains('hidden')) return;
+  if (ev.key === 'Escape') closeSheet();
+  else if (ev.key === 'Enter' && ev.target.tagName === 'INPUT') { const b = $('#panel .btn:not(.ghost)'); if (b) b.click(); }
+});
 
 applyTheme();
 render();
