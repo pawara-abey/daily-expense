@@ -503,6 +503,13 @@ nav button.on span{transform:translateY(-1px) scale(1.15)}
 .lp3{animation-delay:1.35s}
 @keyframes lpin{to{opacity:1}}
 .sp-title{opacity:0;animation:blurin 1.4s cubic-bezier(.22,1,.36,1) 1.2s forwards}
+/* ---------- Full screen (iPhone / Dynamic Island) ---------- */
+html{background:var(--bg);min-height:100%}
+header{
+  background:linear-gradient(180deg,rgba(18,16,48,.80),rgba(30,26,80,.58));
+  color:#fff;border-bottom:1px solid rgba(255,255,255,.18)
+}
+header h1{color:#fff}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
   :root{--glass:rgba(255,255,255,.88);--glassS:rgba(255,255,255,.96)}
   :root[data-theme=dark]{--glass:rgba(32,34,80,.92);--glassS:rgba(24,26,64,.97)}
