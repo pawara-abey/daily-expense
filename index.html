@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Daily Expenses</title>
+<title>Expense Tracker</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#4f46e5">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -16,16 +16,55 @@
 <body>
 <header><h1 id="title"></h1></header>
 <main id="view"></main>
-<button id="fab" data-act="add" aria-label="Add transaction">+</button>
+
+<div id="dialbg"></div>
+<div id="dial">
+  <button class="dbtn" data-act="add" data-v="exp" style="--x:0px;--y:-122px;--d:0"><i class="d-exp">−</i><span>Expense</span></button>
+  <button class="dbtn" data-act="add" data-v="inc" style="--x:-86px;--y:-86px;--d:1"><i class="d-inc">+</i><span>Income</span></button>
+  <button class="dbtn" data-act="add" data-v="tr" style="--x:-122px;--y:0px;--d:2"><i class="d-tr">⇅</i><span>Transfer</span></button>
+</div>
+<button id="fab" data-act="fab" aria-label="Add transaction">+</button>
+
 <nav id="nav">
   <button data-tab="home"><span>🏠</span>Today</button>
   <button data-tab="history"><span>📅</span>History</button>
   <button data-tab="types"><span>🗂️</span>Manage</button>
   <button data-tab="settings"><span>⚙️</span>Settings</button>
 </nav>
+
 <div id="sheet" class="sheet hidden"><div class="backdrop"></div><div class="panel" id="panel"></div></div>
+
+<div id="dlg" class="dlg hidden">
+  <div class="dback" id="dback"></div>
+  <div class="dbox">
+    <div class="dmsg" id="dmsg"></div>
+    <div class="dbtns"><button class="btn ghost" id="dno">Cancel</button><button class="btn" id="dyes">OK</button></div>
+  </div>
+</div>
+
 <div id="toast"></div>
 <input type="file" id="file" accept=".json,application/json" hidden>
+
+<div id="splash">
+  <div class="sp-glow"></div>
+  <div class="sp-main">
+    <svg class="sp-logo" viewBox="0 0 120 120" fill="none" stroke="url(#lg)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+      <defs>
+        <linearGradient id="lg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="120" y2="120">
+          <stop offset="0" stop-color="#ffffff"/>
+          <stop offset="1" stop-color="#c4b5fd"/>
+        </linearGradient>
+      </defs>
+      <rect class="dr" x="14" y="30" width="92" height="66" rx="18" pathLength="1"/>
+      <path class="dr" d="M30 30 L76 14 Q86 11 90 20 L94 30" pathLength="1" style="--dl:.55s"/>
+      <path class="dr" d="M14 54 H106" pathLength="1" style="--dl:.95s"/>
+      <circle class="dr" cx="84" cy="76" r="7" pathLength="1" style="--dl:1.25s"/>
+    </svg>
+    <div class="sp-title">Expense Tracker</div>
+  </div>
+  <div class="sp-foot">Design and Develop by Pawara Abey</div>
+</div>
+
 <script src="app.js"></script>
 </body>
 </html>
