@@ -391,7 +391,7 @@ function viewSettings() {
   <div class="card"><b>Appearance</b><div class="seg">${[['auto', 'Auto'], ['light', '☀️ Light'], ['dark', '🌙 Dark']].map(([v, l]) => `<button data-act="theme" data-v="${v}" class="${S.theme === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>
   <div class="card"><b>Backup</b><div class="stack" style="margin-top:12px"><button class="btn" data-act="export">⬇️ Export (download)</button><button class="btn ghost" data-act="import">⬆️ Import (restore)</button><button class="btn danger" data-act="reset">🗑️ Delete all data</button></div>
   <small class="muted" style="display:block;margin-top:10px">Your data is stored only on this phone. Take a backup regularly. In History, "Over budget" is judged against your current daily budget.</small></div>
-  <div class="credit">Design and Develop by Pawara Abey</div>`;
+  <div class="credit">Designed &amp; Developed by Pawara Abey</div>`;
 }
 
 /* ---------- Router ---------- */
