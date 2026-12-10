@@ -485,6 +485,24 @@ nav button.on span{transform:translateY(-1px) scale(1.15)}
 .sp-foot small{font-size:10px;font-weight:700;letter-spacing:2.6px;text-transform:uppercase;color:rgba(255,255,255,.42)}
 .sp-foot b{font-size:15px;font-weight:700;letter-spacing:.8px;color:rgba(255,255,255,.82)}
 @keyframes fadein{to{opacity:1}}
+/* ---------- Soft splash logo ---------- */
+.sp-main{gap:26px}
+.sp-logo{
+  width:128px;height:128px;
+  filter:drop-shadow(0 10px 30px rgba(140,120,255,.55));
+  opacity:0;transform:scale(.82);
+  animation:logoin 1.5s cubic-bezier(.22,1,.36,1) .25s forwards
+}
+@keyframes logoin{
+  0%{opacity:0;transform:scale(.82);filter:blur(14px) drop-shadow(0 10px 30px rgba(140,120,255,0))}
+  100%{opacity:1;transform:scale(1);filter:blur(0) drop-shadow(0 10px 30px rgba(140,120,255,.55))}
+}
+.lp{opacity:0;animation:lpin 1s ease forwards}
+.lp1{animation-delay:.9s}
+.lp2{animation-delay:1.15s}
+.lp3{animation-delay:1.35s}
+@keyframes lpin{to{opacity:1}}
+.sp-title{opacity:0;animation:blurin 1.4s cubic-bezier(.22,1,.36,1) 1.2s forwards}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
   :root{--glass:rgba(255,255,255,.88);--glassS:rgba(255,255,255,.96)}
   :root[data-theme=dark]{--glass:rgba(32,34,80,.92);--glassS:rgba(24,26,64,.97)}

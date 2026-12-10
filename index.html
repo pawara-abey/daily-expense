@@ -48,17 +48,17 @@
 <div id="splash">
   <div class="sp-glow"></div>
   <div class="sp-main">
-    <svg class="sp-logo" viewBox="0 0 120 120" fill="none" stroke="url(#lg)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <svg class="sp-logo" viewBox="0 0 120 120" fill="none">
       <defs>
-        <linearGradient id="lg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="120" y2="120">
-          <stop offset="0" stop-color="#ffffff"/>
-          <stop offset="1" stop-color="#c4b5fd"/>
+        <linearGradient id="lg" gradientUnits="userSpaceOnUse" x1="10" y1="20" x2="110" y2="100">
+          <stop offset="0" stop-color="#b9a7ff"/>
+          <stop offset="1" stop-color="#6d5df6"/>
         </linearGradient>
       </defs>
-      <rect class="dr" x="14" y="30" width="92" height="66" rx="18" pathLength="1"/>
-      <path class="dr" d="M30 30 L76 14 Q86 11 90 20 L94 30" pathLength="1" style="--dl:.55s"/>
-      <path class="dr" d="M14 54 H106" pathLength="1" style="--dl:.95s"/>
-      <circle class="dr" cx="84" cy="76" r="7" pathLength="1" style="--dl:1.25s"/>
+      <rect x="14" y="30" width="92" height="66" rx="20" fill="url(#lg)"/>
+      <path class="lp lp1" d="M14 54 V50 A20 20 0 0 1 34 30 H86 A20 20 0 0 1 106 50 V54 Z" fill="#ffffff" fill-opacity=".22"/>
+      <circle class="lp lp2" cx="84" cy="75" r="9" fill="#ffffff"/>
+      <circle class="lp lp3" cx="84" cy="75" r="3.5" fill="#6d5df6"/>
     </svg>
     <div class="sp-title">Expense Tracker</div>
   </div>
